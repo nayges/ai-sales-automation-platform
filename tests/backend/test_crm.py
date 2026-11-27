@@ -27,28 +27,32 @@ def test_sync_writes_each_event_once(client, approved):
 def test_transient_failure_is_retried_with_backoff(client, approved):
     client.post("/api/demo/crm-faults", json={"failures": 1})
     r1 = client.post("/api/crm/sync").json()
-    assert r1["retry_scheduled"] == 1 and r1["succeeded"] == 2
+    # The contact write fails; the two tasks wait for it instead of being attached to a missing contact.
+    assert r1["retry_scheduled"] == 1 and r1["succeeded"] == 0 and r1["waiting_for_contact"] == 2
     failed = [e for e in events(client) if e["last_error"]][0]
+    assert failed["event_type"] == "upsert_contact"
     assert failed["status"] == "pending" and failed["attempts"] == 1 and failed["next_attempt_at"]
     assert "Simulated CRM outage" in failed["last_error"]
     r2 = client.post("/api/crm/sync").json()  # still inside the backoff window
     assert r2["skipped_backoff"] == 1 and r2["attempted"] == 0
     r3 = client.post("/api/crm/sync", json={"force": True}).json()
-    assert r3["succeeded"] == 1
+    assert r3["succeeded"] == 3
     assert all(e["status"] == "succeeded" for e in events(client))
     assert len(client.get("/api/crm/mock-records").json()) == 3  # no duplicates after retry
 
 
 def test_retries_are_bounded_then_manual_retry(client, approved):
     client.post("/api/demo/crm-faults", json={"failures": 20})
-    for _ in range(3):
+    for _ in range(4):
         client.post("/api/crm/sync", json={"force": True})
-    evs = events(client)
-    assert all(e["status"] == "failed" and e["attempts"] == 3 for e in evs)
+    evs = {e["event_type"]: e for e in events(client)}
+    assert evs["upsert_contact"]["status"] == "failed" and evs["upsert_contact"]["attempts"] == 3
+    assert evs["log_outreach"]["status"] == "pending" and evs["log_outreach"]["attempts"] == 0
     client.post("/api/demo/crm-faults", json={"failures": 0})
-    assert client.post(f"/api/crm/events/{evs[0]['id']}/retry").json()["status"] == "pending"
-    assert client.post(f"/api/crm/events/{evs[0]['id']}/retry").status_code == 409
-    assert client.post("/api/crm/sync").json()["succeeded"] == 1
+    eid = evs["upsert_contact"]["id"]
+    assert client.post(f"/api/crm/events/{eid}/retry").json()["status"] == "pending"
+    assert client.post(f"/api/crm/events/{eid}/retry").status_code == 409
+    assert client.post("/api/crm/sync").json()["succeeded"] == 3
     assert client.post("/api/crm/events/missing/retry").status_code == 404
 
 

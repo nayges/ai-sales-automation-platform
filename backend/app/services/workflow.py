@@ -311,9 +311,9 @@ def sync_crm(session: Session, settings: Settings, *, force: bool = False, adapt
     """Process pending outbox events once. Failed attempts back off exponentially (2^n seconds)."""
     adapter = adapter or get_adapter(settings, session)
     q = select(CRMEvent).where(CRMEvent.status == "pending").order_by(CRMEvent.created_at).limit(limit)
-    summary = {"attempted": 0, "succeeded": 0, "retry_scheduled": 0, "failed": 0, "skipped_backoff": 0, "cancelled": 0, "replayed": 0}
+    summary = {"attempted": 0, "succeeded": 0, "retry_scheduled": 0, "failed": 0, "skipped_backoff": 0, "cancelled": 0, "replayed": 0, "waiting_for_contact": 0}
     order = {"upsert_contact": 0, "update_consent": 1, "log_outreach": 2, "schedule_follow_up": 3}
-    events = sorted(session.scalars(q).all(), key=lambda e: (e.created_at, order[e.event_type]))
+    events = sorted(session.scalars(q).all(), key=lambda e: (order[e.event_type], e.created_at))
     t = now()
     for ev in events:
         if not force and ev.next_attempt_at and ev.next_attempt_at > t:
@@ -324,6 +324,11 @@ def sync_crm(session: Session, settings: Settings, *, force: bool = False, adapt
             ev.status, ev.last_error = "cancelled", "Cancelled: consent no longer granted"
             summary["cancelled"] += 1
             session.commit()
+            continue
+        if ev.event_type in ("log_outreach", "schedule_follow_up") and any(
+                e.event_type == "upsert_contact" and e.status != "succeeded" for e in lead.crm_events):
+            # Tasks are attached to the CRM contact, so they wait until the contact write succeeded.
+            summary["waiting_for_contact"] += 1
             continue
         summary["attempted"] += 1
         ev.attempts += 1
