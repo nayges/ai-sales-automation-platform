@@ -168,6 +168,7 @@ Errors are JSON: `{"detail": "...", "errors": [...]}` with 401/403/404/409/413/4
 | Frontend lint + type-check + build | `cd frontend && npm run lint && npm run build` | passed |
 | n8n live check | `workflows/live-check/run.sh` | **10/10 checks passed** (n8n 1.123.102) |
 | Secret scan | `gitleaks detect --source . --redact` | no leaks found |
+| GitHub Actions CI | backend, frontend, e2e, secret-scan jobs | all green ([run 45943697911](https://github.com/nayges/ai-sales-automation-platform/actions/runs/45943697911)) |
 
 Details, CI run and measurement method: [BENCHMARKS.md](BENCHMARKS.md).
 

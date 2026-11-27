@@ -14,7 +14,7 @@ timings are indicative only.
 | Frontend | `npm run lint && npm run build` | 0 lint errors, build succeeded |
 | n8n live check | `workflows/live-check/run.sh` (n8n 1.123.102 CLI) | 10 passed, 0 failed — see `workflows/live-check/last-run.txt` |
 | Secret scan | `gitleaks detect --source . --redact` (v8.24.3) | no leaks found |
-| GitHub Actions | `.github/workflows/ci.yml` | CI_RESULT_PLACEHOLDER |
+| GitHub Actions | `.github/workflows/ci.yml` | [run 45943697911](https://github.com/nayges/ai-sales-automation-platform/actions/runs/45943697911): all 4 jobs passed (backend 87 passed / 97% coverage, frontend build, e2e 7 passed, gitleaks no leaks) |
 
 Failures seen during development (fixed): a log field named `created` collided with a reserved `LogRecord` attribute;
 approval relationship was stale after commit (fixed by assigning through the relationship); CRM tasks could be written
