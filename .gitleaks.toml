@@ -1,0 +1,8 @@
+# Extend the default gitleaks rules; allow obvious test-only fixtures and documented local placeholders.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures and documented local-only placeholders"
+paths = ['''tests/backend/.*\.py''']
+regexes = ['''sales_local_dev''', '''sales_ci_only''', '''change-me-local-only''', '''demo-unsubscribe-key-not-secret''']
