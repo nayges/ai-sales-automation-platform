@@ -1,0 +1,5 @@
+export const pct = (v: number | null | undefined, digits = 1) => (v === null || v === undefined ? '—' : `${(v * 100).toFixed(digits)}%`)
+export const num = (v: number | null | undefined, digits = 0) => (v === null || v === undefined ? '—' : v.toLocaleString('en-CA', { maximumFractionDigits: digits, minimumFractionDigits: digits }))
+export const money = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `$${v.toFixed(2)}`)
+export const dateTime = (v: string | null | undefined) => (v ? new Date(v).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
+export const date = (v: string | null | undefined) => (v ? new Date(v).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '—')
