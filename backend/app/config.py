@@ -6,8 +6,10 @@ the environment or a git-ignored `.env` file.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEMO_UNSUBSCRIBE_SECRET = "demo-unsubscribe-key-not-secret"
 
 
 class Settings(BaseSettings):
@@ -26,7 +28,7 @@ class Settings(BaseSettings):
     # Optional shared secret for the inbound lead webhook (header X-Webhook-Secret).
     webhook_secret: SecretStr | None = None
     # HMAC key for unsubscribe links. A fixed demo value is used only in demo mode.
-    unsubscribe_secret: SecretStr = SecretStr("demo-unsubscribe-key-not-secret")
+    unsubscribe_secret: SecretStr = SecretStr(DEMO_UNSUBSCRIBE_SECRET)
 
     # Draft generator: "template" (deterministic, default) or "openai-compatible" (optional).
     draft_provider: Literal["template", "openai-compatible"] = "template"
@@ -57,6 +59,15 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(default=240, ge=1)
     max_request_bytes: int = Field(default=2_000_000, ge=1024)
     max_import_rows: int = Field(default=5000, ge=1)
+
+    @model_validator(mode="after")
+    def _check_secrets(self):
+        if not self.unsubscribe_secret.get_secret_value().strip():
+            self.unsubscribe_secret = SecretStr(DEMO_UNSUBSCRIBE_SECRET)
+        if self.app_mode == "production" and (
+                self.unsubscribe_secret.get_secret_value() == DEMO_UNSUBSCRIBE_SECRET or len(self.unsubscribe_secret.get_secret_value()) < 16):
+            raise ValueError("UNSUBSCRIBE_SECRET must be set to a random value of at least 16 characters in production mode")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

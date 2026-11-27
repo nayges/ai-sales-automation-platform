@@ -1,0 +1,216 @@
+{
+  "name": "Sales 3/3 - Follow-up digest",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Follow-up digest\nEach weekday at 08:00 (or via the webhook) fetches scheduled follow-ups and builds a digest of those that are due. It produces data for the sales team only and never contacts leads.\n\nNeeds: `SALES_API_URL`, Header Auth credential `X-API-Key`.",
+        "width": 460,
+        "height": 240
+      },
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -320
+      ],
+      "id": "77b6ff63-d693-58e8-98cb-d88709f92b75"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "name": "Weekdays 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "id": "14e36f44-3e8d-5905-af94-b2dd90ec22b2"
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "sales-follow-up-digest",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Digest webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "90db2c94-3587-57b7-b4cf-df96fc060468",
+      "webhookId": "sales-follow-up-digest"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.SALES_API_URL }}/api/follow-ups",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Get follow-ups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        100
+      ],
+      "id": "f2613091-f0af-5464-a445-d5adf947b918",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_API_KEY_CREDENTIAL_ID",
+          "name": "Sales API key (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.first().json.body;\nif (!Array.isArray(rows)) { return [{ json: { error: 'unexpected API response', status: $input.first().json.statusCode } }]; }\nconst due = rows.filter(r => r.due).map(r => ({ name: r.name, company: r.company, tier: r.tier, follow_up_at: r.follow_up_at }));\nreturn [{ json: { generated_at: new Date().toISOString(), scheduled: rows.length, due_count: due.length, due,\n  note: 'Digest only. Connect a Slack or email node here if a human should be notified; nothing is sent to leads.' } }];"
+      },
+      "name": "Build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "id": "969f2516-73c7-53f8-92b5-b24a797be6e2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $('Digest webhook').isExecuted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Called via webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ],
+      "id": "b6b902fa-21bf-518b-bbaa-608417e92996"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "name": "Respond with digest",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        0
+      ],
+      "id": "f711443b-69e8-59e5-8956-b1a73778eda9"
+    }
+  ],
+  "connections": {
+    "Weekdays 08:00": {
+      "main": [
+        [
+          {
+            "node": "Get follow-ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest webhook": {
+      "main": [
+        [
+          {
+            "node": "Get follow-ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get follow-ups": {
+      "main": [
+        [
+          {
+            "node": "Build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build digest": {
+      "main": [
+        [
+          {
+            "node": "Called via webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called via webhook?": {
+      "main": [
+        [
+          {
+            "node": "Respond with digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "source": "ai-sales-automation-platform"
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "name": "Sales 2/3 - Scheduled CRM sync",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Scheduled CRM sync\nEvery 15 minutes (or on demand via the webhook) asks the API to process the CRM outbox once. The outbox only contains writes a human reviewer approved; retries, backoff and idempotency are enforced by the API.\n\nNeeds: `SALES_API_URL`, Header Auth credential `X-API-Key` (operator).",
+        "width": 460,
+        "height": 240
+      },
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -320
+      ],
+      "id": "1c60d9c0-b5e2-5770-923d-5e976cac3733"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "id": "2138665d-f35c-5834-8671-0802aa4c91f6"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sales-crm-sync",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Manual sync webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dd37fd87-fafe-5728-b379-1b00ffefb8d3",
+      "webhookId": "sales-crm-sync"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SALES_API_URL }}/api/crm/sync",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ force: false }) }}"
+      },
+      "name": "Run CRM sync",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        100
+      ],
+      "id": "916d2793-d1ce-53e3-b739-c3de9c8909f5",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_API_KEY_CREDENTIAL_ID",
+          "name": "Sales API key (X-API-Key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $('Manual sync webhook').isExecuted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Called via webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "id": "943b572d-6d35-57a9-9071-e5e43221d4f9"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $json.statusCode, summary: $json.body }) }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      },
+      "name": "Respond with sync summary",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ],
+      "id": "14259233-e7dc-5dd3-a47b-a4b7f2762076"
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Run CRM sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual sync webhook": {
+      "main": [
+        [
+          {
+            "node": "Run CRM sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run CRM sync": {
+      "main": [
+        [
+          {
+            "node": "Called via webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called via webhook?": {
+      "main": [
+        [
+          {
+            "node": "Respond with sync summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "source": "ai-sales-automation-platform"
+  }
+}

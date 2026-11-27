@@ -19,6 +19,7 @@ def prod(monkeypatch):
     monkeypatch.setenv("OPERATOR_API_KEY", "op-key-test-only")
     monkeypatch.setenv("REVIEWER_API_KEY", "rev-key-test-only")
     monkeypatch.setenv("WEBHOOK_SECRET", "hook-secret-test-only")
+    monkeypatch.setenv("UNSUBSCRIBE_SECRET", "unsub-secret-test-only-123")
     get_settings.cache_clear()
     from app.main import create_app
 
@@ -63,6 +64,7 @@ def test_production_without_keys_fails_closed(monkeypatch):
     monkeypatch.setenv("APP_MODE", "production")
     monkeypatch.delenv("OPERATOR_API_KEY", raising=False)
     monkeypatch.delenv("REVIEWER_API_KEY", raising=False)
+    monkeypatch.setenv("UNSUBSCRIBE_SECRET", "unsub-secret-test-only-123")
     get_settings.cache_clear()
     from app.main import create_app
 
@@ -165,3 +167,11 @@ def test_logs_redact_emails_and_tokens():
 def test_validation_errors_are_structured(client):
     r = client.post("/api/leads/webhook", json={"email": 5, "bogus": True})
     assert r.status_code == 422 and r.json()["detail"] == "Validation failed" and r.json()["errors"]
+
+
+def test_production_rejects_demo_unsubscribe_secret():
+    with pytest.raises(ValueError):
+        Settings(app_mode="production", unsubscribe_secret=SecretStr("demo-unsubscribe-key-not-secret"))
+    with pytest.raises(ValueError):
+        Settings(app_mode="production", unsubscribe_secret=SecretStr("short"))
+    assert Settings(unsubscribe_secret=SecretStr("")).unsubscribe_secret.get_secret_value() == "demo-unsubscribe-key-not-secret"

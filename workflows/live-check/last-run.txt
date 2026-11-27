@@ -1,0 +1,16 @@
+# Run at 2026-11-27 00:00 EST against n8n CLI + local API (demo mode)
+1.123.102
+Successfully imported 2 credentials.
+Successfully imported 3 workflows.
+activated: 3/3
+PASS 1 valid lead -> 201
+PASS 1 lead created
+PASS 1 same lead again -> merged as duplicate
+PASS 1 invalid payload -> 422
+PASS 2 sync before approval attempts nothing
+PASS 2 sync after approval -> 200
+PASS 2 three CRM writes succeeded
+PASS 2 repeat sync is idempotent
+PASS 3 digest counts scheduled follow-ups
+PASS 3 nothing due yet
+RESULT: 10 passed, 0 failed
