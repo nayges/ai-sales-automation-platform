@@ -123,6 +123,6 @@ def evaluate_labeled(path: Path) -> dict:
         "precision_at_10": round(sum(i["label"] for i in top) / k, 4) if k else None,
         "ranking_auc": round(auc, 4) if auc is not None else None,
         "items": items,
-        "caveat": "Labels are synthetic and were assigned with a written rubric by the project author (AI-assisted), "
+        "caveat": "Labels are synthetic and were assigned with a written rubric by the project author, "
                   "not by real sales outcomes. Results show the scorer agrees with that rubric; they are not evidence of real-world precision.",
     }

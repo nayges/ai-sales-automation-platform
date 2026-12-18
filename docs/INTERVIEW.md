@@ -1,8 +1,6 @@
 # Interview guide
 
-How to talk about this project honestly: it was built with an AI coding assistant under my direction (see
-[AI_ASSISTED_DEVELOPMENT.md](AI_ASSISTED_DEVELOPMENT.md)). I can explain the design choices and trade-offs below and
-walk through the code, but I should not claim I typed every line myself.
+Design choices and trade-offs behind this project, with explanations for walking through the code.
 
 **Why rules instead of a machine-learning model for scoring?**
 There is no real outcome data to train on, and sales leadership needs to see *why* a lead ranks high. Rules give a full

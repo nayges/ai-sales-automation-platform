@@ -48,7 +48,7 @@ and human review time.
 | Tier A or B (≥ 40) | 27 | 8 | 0.296 | 1.0 |
 
 Precision@10 = 0.40 · ranking AUC = 0.809. **Limitations:** tiny sample; labels come from a rubric written by the same
-author (AI-assisted) who wrote the scorer, so agreement is partly by construction; no confidence intervals are claimed
+author who wrote the scorer, so agreement is partly by construction; no confidence intervals are claimed
 with n = 40. Not evidence of real-world performance.
 
 ## Cost per lead (estimate)

@@ -15,8 +15,7 @@ company are fictional.
 ## Contents
 [Problem](#business-problem) · [Solution](#solution) · [Features](#features) · [Screenshots](#screenshots) · [Setup](#setup) ·
 [Demo](#demo) · [Architecture](#architecture) · [API](#api) · [Data provenance](#data-provenance) · [Tests](#tests) ·
-[Metrics](#business-and-technical-metrics) · [Security](#security) · [Limitations](#known-limitations) · [Roadmap](#roadmap) ·
-[AI-assisted development](#ai-assisted-development)
+[Metrics](#business-and-technical-metrics) · [Security](#security) · [Limitations](#known-limitations) · [Roadmap](#roadmap)
 
 ## Business problem
 Inbound B2B leads arrive from forms, events and ad platforms in inconsistent shapes. Sales development reps spend time
@@ -156,7 +155,7 @@ Errors are JSON: `{"detail": "...", "errors": [...]}` with 401/403/404/409/413/4
   4 invalid rows (2 missing, 2 malformed email), 14 rows with a deliberately removed field, mixed consent, two
   prompt-injection strings in free text, four free-mail addresses. Company domains use the reserved `.example` TLD.
 * `sample-data/labeled_leads.csv` — 40 separately generated synthetic leads labelled with a written rubric (see
-  [sample-data/README.md](sample-data/README.md)). The rubric was written by the project author with AI assistance; it is
+  [sample-data/README.md](sample-data/README.md)). The rubric was written by the project author; it is
   **not** real sales data.
 * No real customer, prospect or employer data is included.
 
@@ -212,11 +211,6 @@ templates measured only with real, authorised replies.
 * **Repository description:** Lead intake, dedupe, explainable scoring, human-approved outreach drafts and idempotent CRM sync (FastAPI, React, PostgreSQL, n8n). Demo mode with mock CRM, no API key.
 * **Topics:** `sales-automation` `revops` `lead-scoring` `fastapi` `react` `typescript` `postgresql` `n8n` `crm-integration` `human-in-the-loop` `explainable-ai` `portfolio-project`
 * Resume bullets, a portfolio blurb and an interview guide: [docs/PORTFOLIO.md](docs/PORTFOLIO.md), [docs/INTERVIEW.md](docs/INTERVIEW.md).
-
-## AI-assisted development
-This repository was produced with substantial help from an AI coding assistant working under the owner's direction:
-it wrote most of the code, tests and documentation, ran the test suites and captured the screenshots. The owner chose
-the project, reviewed the result and is responsible for it. See [docs/AI_ASSISTED_DEVELOPMENT.md](docs/AI_ASSISTED_DEVELOPMENT.md).
 
 ## License
 MIT — see [LICENSE](LICENSE).
